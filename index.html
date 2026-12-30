@@ -202,11 +202,10 @@ function readSnap(){return{meta:{last_update:SNAP.t},data:SNAP.rows.split('\n').
 const $=i=>document.getElementById(i),U=40,FAC=['Ezomyte','Maraketh','Karui'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const col=f=>FAC.includes(f)?`var(--${f})`:'var(--other)';
-// The page pulls its data by itself and keeps the last response in localStorage (key atlas.data).
-// castles.json is a copy that pages.yml publishes beside this file.
-// RELAY is optional: the start of a CORS relay URL you trust (the API address is added at the end), for fresher data.
-const RELAY='',EVERY=300000; // pull every 5 minutes
-const API='https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraeclast';
+// The page pulls its data by itself from this webhook and keeps the last response in localStorage (key atlas.data).
+// It must return the GGG endgame-castles response and allow this site's origin (CORS).
+const SOURCE='https://n8n.kazlunn.me/webhook/f9a8e80c-a7f7-4e67-8e30-b12f5c68abaa';
+const EVERY=300000; // pull every 5 minutes
 // Storage keys keep their first names so marks saved in earlier versions still load
 const mem={},save=(k,v)=>{mem[k]=v;try{localStorage.setItem('atlas.'+k,JSON.stringify(v))}catch{}};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('atlas.'+k))??d}catch{return mem[k]??d}};
@@ -262,17 +261,14 @@ function alarm(l){
 }
 async function read(url){
  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);
- const j=await r.json();if(!Array.isArray(j?.data)||!j.data.length)throw Error('no castles in the data');return j;
+ let j=await r.json();if(Array.isArray(j))j=j[0];if(!Array.isArray(j?.data)||!j.data.length)throw Error('no castles in the data');return j;
 }
-let pulled=0,direct=true,busy=false,stored=false,primed=false; // no alerts for changes since the built-in copy
+let pulled=0,busy=false,stored=false,primed=false; // no alerts for changes since the built-in copy
 const when=j=>Date.parse(j?.meta?.last_update)||0;
 async function poll(){
  if(busy)return;busy=true;pulled=Date.now();
  try{
-  const pull=async l=>(await Promise.allSettled(l.map(read))).filter(x=>x.status==='fulfilled').map(x=>x.value).sort((a,b)=>when(b)-when(a))[0];
-  let got=await pull(['castles.json?t='+Math.floor(Date.now()/6e4),...(RELAY?[RELAY+encodeURIComponent(API)]:[])]);
-  // Without a published copy, try GGG itself: it works only if its API ever allows other sites
-  if(!got&&direct){got=await pull([API]);direct=!!got}
+  let got=null;try{got=await read(SOURCE)}catch{}
   if(got){live=true;fault='';if(when(got)>ref){apply(got);primed=true;save('data',{data:got.data,meta:got.meta});stored=true}}
   else fault='the latest data could not be downloaded';
  }finally{busy=false;render()}
@@ -384,7 +380,7 @@ function render(){
 function status(){const a=cs.filter(war).length;
  $('status').textContent=(live&&!fault?'Live. ':stored?'Stored data. ':'Built-in copy. ')+`GGG data from ${ago(ref)}. ${a} castle${a===1?'':'s'} under attack.`+(pulled?` Next update in ${Math.max(1,Math.ceil((pulled+EVERY-Date.now())/6e4))} min.`:'');
  const late=Date.now()-ref>36e5;$('note').hidden=live&&!fault&&!late;
- $('noteT').textContent=!live&&!fault?'Downloading the latest data…':fault?`Showing ${stored?'the data stored in this browser':'the built-in copy'}: ${fault}. It tries again every 5 minutes.`:'This data is over an hour old. The scheduled update may be delayed.'}
+ $('noteT').textContent=!live&&!fault?'Downloading the latest data…':fault?`Showing ${stored?'the data stored in this browser':'the built-in copy'}: ${fault}. It tries again every 5 minutes.`:'This data is over an hour old. The source has not sent anything newer.'}
 
 // ---------- actions ----------
 let tt;function toast(m,un){$('toast').hidden=false;$('toast').firstChild.textContent=m;const b=$('toast').lastChild;b.textContent=un?'Undo':'Close';b.onclick=()=>{un?.();$('toast').hidden=true};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,un?6000:20000)}
@@ -406,7 +402,7 @@ $('bDisc').onclick=()=>ask('Discord alerts','Paste your channel webhook URL. It 
  const before=load('discord','');save('discord',x);try{await discord('Castle war atlas is connected.')}catch(e){save('discord',before);throw Error('Discord did not accept it: '+e.message)}
  $('dlg').close();render();toast(x?'Discord alerts are on':'Discord alerts are off')});
 $('dNo').onclick=()=>$('dlg').close();
-$('bRetry').onclick=()=>{direct=true;poll()};
+$('bRetry').onclick=poll;
 $('bExp').onclick=()=>ask('Export your marks','Keep this text to move your marks to another browser.',JSON.stringify({visited:seen}),'Copy',async x=>{try{await navigator.clipboard.writeText(x);$('dE').textContent='Copied.'}catch{$('dX').select();$('dE').textContent='Select the text and copy it by hand.'}},live);
 $('dDown').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('dX').value],{type:'application/json'}));a.download='visited.json';a.click()};
 $('bImp').onclick=()=>ask('Import marks','Paste the exported text. It is added to the marks you already have.','','Import',x=>{const j=JSON.parse(x),v=j?.visited||j?.visitados;if(!v||typeof v!=='object')throw Error('The "visited" list is missing.');const n={};for(const k in v)if(/^\d+$/.test(k))n[k]=Number(v[k])||Date.now();const a=seen;setSeen({...seen,...n});$('dlg').close();toast(`${Object.keys(n).length} marks imported`,()=>setSeen(a))});
