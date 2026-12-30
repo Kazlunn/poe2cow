@@ -47,6 +47,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0;grid-ro
 #tools button[aria-pressed=true]{background:var(--ink);color:#fbf4e1}
 #zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}#zoom button{width:44px;padding:0;font-size:21px}
 #det{position:absolute;left:12px;right:12px;bottom:12px;background:var(--paper);border:1px solid var(--ink);box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--ink);padding:12px 16px;display:grid;grid-template-columns:minmax(150px,auto) minmax(0,1fr) auto;gap:6px 24px;align-items:center;max-width:900px;margin:4px auto}
+#det dl{grid-column:1/-1;margin:4px 0 0;padding-top:10px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px 20px}
+#det dt{color:var(--dim);font-size:15px}#det dd{margin:0;font-weight:500;overflow-wrap:anywhere}#det dd .go{color:var(--c);font-weight:700;min-width:32px;min-height:32px;text-decoration:underline;text-underline-offset:3px}
 #det .f{font-weight:700}#det .why p+p{margin-top:3px}
 #side{display:flex;flex-direction:column;border-left:1px solid var(--ink);background:var(--paper);min-height:0}
 #tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--ink)}
@@ -193,9 +195,9 @@ const SNAP={t:'2026-12-30T02:21:06Z',rows:`-2 12 M .992 1 30T02:02 34,43,68,77
 14 13 M 1 233 14T07:06 82,38,5,84,76
 -18 7 K .902 40 29T07:39 70,28,94
 -8 1 K 1 186 28T19:32 95,62,92,63
-18 9 M 1 410 28T13:21 41,29`};
-function readSnap(){return{meta:{last_update:SNAP.t},data:SNAP.rows.split('\n').map((l,i)=>{
- const [x,y,f,s,c,t,v,g]=l.split(' ');return{index:i,block_x:+x,block_y:+y,faction:{M:'Maraketh',E:'Ezomyte',K:'Karui'}[f],relative_strength:+s,commanders:+c,captured:`2026-12-${t}:00Z`,adjacent_castle_indices:v.split(',').map(Number),account:null,flags:g==='D'?{Destroyed:true}:g==='A'?{UnderAttack:true}:{}}})}}
+18 9 M 1 410 28T13:21 41,29`,owners:`DongQuong#5114 defmaxou#6096 Endalay#2304 zhenya_unbegaun#4090 Zukito_09#4458 Dodothegrey#4690 antz#8140 Tetri0n#1139 SEARDER#0130 Lyrthos#5594 Cid-Highwind88#9282 udifog#4855 HeKC#3038 AsterixLeGaulois#3480 lazykilla123#5042 lazykilla123#5042 Holyking1#7691 iHeeeT#7174 SirToasti#5004 Luminexx#4494 LightningNorth#4664 Morningsunnn#2940 Asasyn#8476 Benwastaken#2446 Endalay#2304 BenjiJax#6821 oliver7121#1950 Rokanera#0076 _r3v3nant_#1079 chatvill#3260 SensaçãoDeDesespero#4682 spazzfragg#4664 BenjiJax#6821 Khardor#5544 BananaPolarity#3395 EppenHeimer#2780 Lyrthos#5594 deathtructor#1566 Lyrthos#5594 dfgw0w#2967 Lollipaw#9847 Tixon#3498 Demon_Cow#3928 - ninjagod#6931 mynameisborn#5962 Tetri0n#1139 Lollipaw#9847 Lollipaw#9847 Able7915#4515 Igotforce#3811 Nikarkos#3746 IIIEBAJIbE#2949 JustAMInd#4015 AccountName321#2544 aer0plane#4647 kirisakichitoge#5820 Kiryt0#6525 DemianGuevara#3249 SensaçãoDeDesespero#4682 AlienG#1541 dukexu0314#8441 Pugapro#0428 Pugapro#0428 Realyn#1392 strujax#4239 NZNathan#2004 Zukito_09#4458 aer0plane#4647 king1852#3033 crazypire#5465 무과금러#2978 ggz7yy#7184 waihong506#3484 DongQuong#5114 DongQuong#5114 Dodothegrey#4690 navalnyyy#3509 Azimov25#4079 Geomxxx#6797 Dsfarblarwaggle#7862 jayh87#2094 JanissaryTM#4605 dslily#1229 CaptainLance9#7822 Lyrthos#5594 LightningNorth#4664 cody14w#6742 cody14w#6742 DyrusNar#0791 zhenya_unbegaun#4090 defmaxou#6096 epicurious#3204 Lamppu#6591 kowka#0628 Becoul#8922 Lyrthos#5594 bjaved#5672 aer0plane#4647 Tetri0n#1139`};
+function readSnap(){const own=SNAP.owners.split(' ');return{meta:{last_update:SNAP.t},data:SNAP.rows.split('\n').map((l,i)=>{
+ const [x,y,f,s,c,t,v,g]=l.split(' ');return{index:i,block_x:+x,block_y:+y,faction:{M:'Maraketh',E:'Ezomyte',K:'Karui'}[f],relative_strength:+s,commanders:+c,captured:`2026-12-${t}:00Z`,adjacent_castle_indices:v.split(',').map(Number),account:own[i]==='-'?null:own[i],flags:g==='D'?{Destroyed:true}:g==='A'?{UnderAttack:true}:{}}})}}
 </script>
 <script>
 {
@@ -242,7 +244,7 @@ const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<60?`${
 // ---------- data ----------
 function apply(j){
  if(!Array.isArray(j?.data)||!j.data.length)throw Error('This does not look like the API response: the "data" list is missing.');
- const nv=j.data.map(d=>({index:Number(d.index),x:Number(d.block_x),y:Number(d.block_y),faction:String(d.faction),s:Math.max(0,Math.min(1,Number(d.relative_strength)||0)),cmd:Number(d.commanders)||0,t:Date.parse(d.captured)||0,adj:(d.adjacent_castle_indices||[]).map(Number),owner:d.account,flags:d.flags||{}})).filter(c=>[c.index,c.x,c.y].every(Number.isFinite));
+ const nv=j.data.map(d=>({index:Number(d.index),x:Number(d.block_x),y:Number(d.block_y),faction:String(d.faction),s:Math.max(0,Math.min(1,Number(d.relative_strength)||0)),cmd:Number(d.commanders)||0,t:Date.parse(d.captured)||0,adj:(d.adjacent_castle_indices||[]).map(Number),owner:d.account,raw:d,flags:d.flags||{}})).filter(c=>[c.index,c.x,c.y].every(Number.isFinite));
  if(!nv.length)throw Error('No castle has a valid position.');
  const old=P,tn=Date.parse(j.meta?.last_update)||Date.now();
  cs=nv;P=new Map(cs.map(c=>[c.index,c]));ref=tn;decay=trend(tn);if(!P.has(sel))sel=null;
@@ -347,7 +349,9 @@ function frame(){const b=box();if(!b.width)return;
  const h=view.w*b.height/b.width;$('map').setAttribute('viewBox',`${view.x-view.w/2} ${view.y-h/2} ${view.w} ${h}`);
  $('map').classList.toggle('far',b.width/view.w<.75)}
 function all(){const b=box(),pad=innerWidth>1000?$('det').offsetHeight+24:0,w=Math.max(2060,1130*b.width/Math.max(200,b.height-pad));view={x:-20,y:yy(10.5)+pad*w/b.width/2,w};frame()}
-function goTo(i){sel=i;const c=P.get(i);if(!c)return;view={x:c.x*U,y:yy(c.y)+(innerWidth>1000?50:0),w:Math.min(view.w,Math.max(420,box().width*.95))};render();frame()}
+function uncover(){ // slide the map if the card would hide the chosen castle
+ const c=P.get(sel);if(!c||innerWidth<=1000)return;const b=box(),k=b.width/view.w,y=b.top+b.height/2+(yy(c.y)-view.y)*k,top=$('det').getBoundingClientRect().top-45;if(y>top){view.y+=(y-top)/k;frame()}}
+function goTo(i){sel=i;const c=P.get(i);if(!c)return;render();const b=box(),w=Math.min(view.w,Math.max(420,b.width*.95));view={x:c.x*U,y:yy(c.y)+(innerWidth>1000?$('det').offsetHeight/2*w/b.width:0),w};frame()}
 
 // ---------- panels ----------
 const btn=(c,p='')=>`<button data-m="${c.index}" data-k="${p}m${c.index}" aria-label="${seen[c.index]?'Unmark':'Mark'} castle ${c.index}">${seen[c.index]?'Unmark':'Mark'}</button>`;
@@ -362,7 +366,13 @@ function render(){
  $('next').innerHTML=top5.map(c=>`<li><button class="go" data-go="${c.index}" data-k="u${c.index}"><b>Castle ${c.index}</b><small>${esc(c.r.why.join(', '))}</small></button>${btn(c,'u')}<div class="bar" style="grid-column:1/-1"><i style="--w:${c.r.n}%"></i>${c.r.n}</div></li>`).join('');
  const d=sel!=null?P.get(sel):top5[0];$('det').hidden=!d;
  if(d){const e=state(d),R=route(d);
-  $('det').innerHTML=`<div><h2>Castle ${d.index}</h2><p class="f" style="color:${col(d.faction)}">${esc(d.faction)}</p><p class="dim">Block ${d.x}, ${d.y}</p></div><div class="why"><p><b>Risk ${d.r.n}:</b> ${esc(d.r.why.join(', '))}</p><p>${e==='none'?dead(d)?'Destroyed, nothing to visit.':`<b>Route:</b> from ${R.o.centre?'the Atlas centre':'castle '+R.o.index}, ${R.d} blocks ${R.dir}${R.via.length?`, passing ${R.via.map(c=>c.index).join(', ')}`:''}`:e==='ok'?'Reference secured.':'Reference lost: it no longer belongs to your faction.'}</p><p class="dim">Strength ${pct(d.s)}, ${d.cmd.toLocaleString('en-US')} commanders. Captured ${ago(d.t)}${d.owner?' by '+esc(d.owner):''}.</p></div><button class="pri" data-m="${d.index}" data-k="d">${seen[d.index]?'Unmark':'Mark visited'}</button>`}
+  const open=sel!=null,near=d.adj.map(i=>{const v=P.get(i);return v?`<button class="go" style="--c:${col(v.faction)}" data-go="${i}" data-k="n${i}" title="${esc(v.faction)}">${i}</button>`:esc(i)}).join(' ');
+  const flags=Object.keys(d.flags).filter(k=>d.flags[k]).map(k=>k.replace(/([a-z])([A-Z])/g,'$1 $2')),known=['index','block_x','block_y','captured','faction','account','relative_strength','commanders','adjacent_castle_indices','flags'];
+  const at=d.t?new Date(d.t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'}):'unknown';
+  const data=[['Owner',d.owner?esc(d.owner):'None'],['Captured',`${esc(at)}, ${ago(d.t)}`],['Strength',+(d.s*100).toFixed(4)+'%'],['Commanders',d.cmd.toLocaleString('en-US')],['Block',`x ${d.x}, y ${d.y}`],['Flags',flags.length?esc(flags.join(', ')):'None'],['Neighbours',near||'None'],
+   ...Object.keys(d.raw).filter(k=>!known.includes(k)).map(k=>[esc(k.replace(/_/g,' ')),esc(typeof d.raw[k]==='object'?JSON.stringify(d.raw[k]):d.raw[k])])];
+  $('det').classList.toggle('open',open);
+  $('det').innerHTML=`<div><h2>Castle ${d.index}</h2><p class="f" style="color:${col(d.faction)}">${esc(d.faction)}</p></div><div class="why"><p><b>Risk ${d.r.n}:</b> ${esc(d.r.why.join(', '))}</p><p>${e==='none'?dead(d)?'Destroyed, nothing to visit.':`<b>Route:</b> from ${R.o.centre?'the Atlas centre':'castle '+R.o.index}, ${R.d} blocks ${R.dir}${R.via.length?`, passing ${R.via.map(c=>c.index).join(', ')}`:''}`:e==='ok'?'Reference secured.':'Reference lost: it no longer belongs to your faction.'}</p>${open?'':`<p class="dim">Owner ${d.owner?esc(d.owner):'none'}. Click a castle to see all its data.</p>`}</div><div class="row acts"><button class="pri" data-m="${d.index}" data-k="d">${seen[d.index]?'Unmark':'Mark visited'}</button>${open?'<button id="bClose" data-k="x">Close</button>':''}</div>${open?`<dl>${data.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:''}`}
  const q=$('q').value.trim().toLowerCase(),f=$('filter').value;
  const l=cs.filter(c=>q?String(c.index)===q||String(c.owner||'').toLowerCase().includes(q):f==='all'||f==='mine'&&c.faction===fac&&!dead(c)&&!seen[c.index]||f==='seen'&&seen[c.index]||f==='lost'&&state(c)==='lost'||f==='war'&&war(c)).sort((a,b)=>b.r.n-a.r.n||a.index-b.index);
  $('tb').innerHTML=l.map(c=>`<tr><td><button class="go" style="--c:${col(c.faction)}" data-go="${c.index}" data-k="t${c.index}">${c.index} ${esc(c.faction)}</button></td><td>${pct(c.s)}</td><td>${c.cmd}</td><td>${c.r.n}</td><td>${btn(c,'t')}</td></tr>`).join('');
@@ -391,6 +401,7 @@ for(const t of ['now','all','mine'])$('t-'+t).onclick=()=>tab(t);
 $('tabs').onkeydown=e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const l=['now','all','mine'],n=l[(l.findIndex(t=>!$(t).hidden)+k+3)%3];tab(n);$('t-'+n).focus()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.m)mark(+d.m);else if(d.go){goTo(+d.go);if(innerWidth<=1000)$('stage').scrollIntoView({block:'start'})}
+ else if(b.id==='bClose'){sel=null;render()}
  else if(d.f){fac=d.f;save('faccion',fac);sel=null;render()}});
 $('bMark').onclick=()=>{marking=!marking;render()};$('bFog').onclick=()=>{fog=!fog;save('niebla',fog);render()};
 $('flip').onchange=e=>{flip=e.target.checked;save('flip',flip);render();all()};
@@ -421,7 +432,7 @@ M.addEventListener('pointercancel',e=>{pt.delete(e.pointerId);moved=99});
 M.addEventListener('pointerup',e=>{const one=pt.size===1;pt.delete(e.pointerId);if(!one||moved>7||e.button)return;
  const b=box(),u=view.w/b.width,X=view.x+(e.clientX-b.left-b.width/2)*u,Y=view.y+(e.clientY-b.top-b.height/2)*u;
  const c=cs.map(c=>[Math.hypot(c.x*U-X,yy(c.y)-Y),c]).sort((a,b)=>a[0]-b[0])[0];
- if(c&&c[0]<Math.max(24,24*u)){sel=c[1].index;marking?mark(sel):render()}});
+ if(c&&c[0]<Math.max(24,24*u)){sel=c[1].index;marking?mark(sel):render();uncover()}});
 const ro=new ResizeObserver(frame);ro.observe(M);
 
 tab('now');
