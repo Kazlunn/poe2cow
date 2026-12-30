@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Castle war atlas</title>
+<meta name="claude:search" content="Interactive map of the faction-war castles in Conquerors of Wraeclast, Path of Exile 2. Pick a faction, mark the castles you have visited, and see which ones to reach first, ranked by risk, with a suggested route. Looks like an antique engraved war map on parchment whose lands fill with colour as you visit them. Castle tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f1e6cb;--deep:#e2d2ac;--ink:#2b1c12;--dim:#66503a;--line:#b79f73;--ox:#5b1420;--Ezomyte:#2c5f96;--Maraketh:#b85a10;--Karui:#17735f;--other:#6b5d52;--war:#c3121f;--fell:"IM Fell English",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{color-scheme:light;margin:0;background:var(--paper);color:var(--ink);font:17px/1.4 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+h1,h2{font-family:var(--fell);font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,3vw,38px)}h2{font-size:25px}p{margin:0}a{color:inherit}
+.dim,small{color:var(--dim);font-size:15px}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#fbf4e1;border:1px solid var(--line);border-radius:3px;min-height:44px;padding:6px 14px}
+button{cursor:pointer}button:hover{border-color:var(--ink)}
+button.pri{background:var(--ox);border-color:var(--ox);color:#fff4dd;font-weight:700}
+:focus-visible{outline:3px solid #1c6fd1;outline-offset:2px}
+[hidden]{display:none!important}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--ox);color:#fdf0d5;padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;justify-content:space-between}
+header p{color:#e8c9b4;font-size:15px}
+#facs{display:flex;flex-wrap:wrap;gap:6px}
+#facs button{background:none;border:1px solid #96525a;color:#fdf0d5;display:flex;gap:8px;align-items:center;padding:4px 12px 4px 8px}
+#facs button[aria-pressed=true]{background:#fbf4e1;color:var(--ink);border-color:#fbf4e1;font-weight:700}
+#facs svg{width:24px;height:29px}
+#note{background:var(--deep);padding:6px 20px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;justify-content:space-between;font-size:16px}#note p{flex:1 1 300px}
+</style>
+<header>
+ <div><h1>Castle war atlas</h1><p id="status" role="status">Unrolling the map…</p></div>
+ <div id="facs" role="group" aria-label="Your faction"></div>
+</header>
+<div id="note"><p id="noteT"></p><button id="bPaste">Paste API data</button></div>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 390px;min-height:0;grid-row:3}
+#stage{position:relative;overflow:hidden;background:#cdb98c;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#map.marking{cursor:crosshair}
+#map text{font-family:var(--fell);text-anchor:middle;pointer-events:none}
+.far .num{display:none}.far .node{transform:scale(1.4)}
+.pulse{animation:p 1.3s ease-in-out infinite}@keyframes p{50%{opacity:.2}}
+#tools{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 76px)}
+#tools button[aria-pressed=true]{background:var(--ink);color:#fbf4e1}
+#zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}#zoom button{width:44px;padding:0;font-size:21px}
+#det{position:absolute;left:12px;right:12px;bottom:12px;background:var(--paper);border:1px solid var(--ink);box-shadow:0 0 0 3px var(--paper),0 0 0 4px var(--ink);padding:12px 16px;display:grid;grid-template-columns:minmax(150px,auto) minmax(0,1fr) auto;gap:6px 24px;align-items:center;max-width:900px;margin:4px auto}
+#det .f{font-weight:700}#det .why p+p{margin-top:3px}
+#side{display:flex;flex-direction:column;border-left:1px solid var(--ink);background:var(--paper);min-height:0}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--ink)}
+#tabs button{border:0;border-radius:0;background:var(--deep);min-height:50px;padding:4px}#tabs [aria-selected=true]{background:var(--paper);font-weight:700;box-shadow:inset 0 4px var(--ox)}
+#side>section{overflow:auto;padding:18px 20px 28px;flex:1}
+#next{list-style:none;margin:12px 0 18px;padding:0}
+#next li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.go{background:none;border:0;padding:0;text-align:left}#next .go{display:grid;gap:3px}
+#next b{font:400 22px var(--fell)}
+.bar{display:grid;grid-template-columns:1fr 34px;gap:8px;align-items:center;font-weight:700;font-variant-numeric:tabular-nums}.bar i{height:8px;background:var(--deep);display:block}.bar i::before{content:"";display:block;height:100%;width:var(--w);background:var(--ox)}
+#key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 0;font-size:15px}#key dt{font-weight:700}#key dd{margin:0;color:var(--dim)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums;font-size:16px}
+th{text-align:left;color:var(--dim);font-weight:500;font-size:15px}td,th{padding:3px 6px 3px 0;border-bottom:1px solid #d9c89f}td .go{color:var(--c);font-weight:700}td button:not(.go){padding:4px 9px}
+#mine>div{padding-bottom:20px}#mine h2{margin-bottom:6px}#mine p{margin-bottom:8px}
+#prog{height:14px;border:1px solid var(--ink);margin:8px 0}#prog i{display:block;height:100%;background:var(--ox)}
+dialog{background:var(--paper);color:var(--ink);border:1px solid var(--ink);width:min(620px,calc(100vw - 32px));padding:20px}dialog::backdrop{background:#2b1c12b0}dialog textarea{width:100%;height:180px;margin:12px 0}
+#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:9;background:var(--ink);color:#fbf4e1;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px)}
+@media(max-width:1000px){html,body{height:auto}main{grid-template-columns:minmax(0,1fr)}#stage{overflow:visible;background:none}#stage::before{content:"";display:block;height:62vh;min-height:400px}#map{height:62vh;min-height:400px;background:#cdb98c}#det{position:static;margin:16px;grid-template-columns:minmax(0,1fr) auto}#det .why{grid-column:1/-1;grid-row:2}#side{border-left:0;border-top:1px solid var(--ink)}#side>section{overflow:visible}}
+@media(max-width:420px){header,#note{padding-inline:16px}#side>section{padding-inline:16px}#facs button{padding:4px 9px 4px 6px;gap:5px}}
+</style>
+<main>
+ <div id="stage">
+  <svg id="map" role="img" aria-label="Map of the castles. The All castles tab lists the same data."></svg>
+  <div id="tools"><button id="bMark" aria-pressed="false">Mark on click</button><button id="bFog" aria-pressed="true">Fog</button></div>
+  <div id="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zAll" aria-label="Show the whole Atlas">⤢</button></div>
+  <div id="det"></div>
+ </div>
+ <div id="side">
+  <div id="tabs" role="tablist"><button role="tab" id="t-now" aria-controls="now">Visit next</button><button role="tab" id="t-all" aria-controls="all">All castles</button><button role="tab" id="t-mine" aria-controls="mine">My marks</button></div>
+  <section id="now" role="tabpanel" aria-labelledby="t-now"><h2 id="nowT"></h2><ol id="next"></ol>
+   <h2 style="font-size:21px">Reading the map</h2><dl id="key"><dt>Shield fill</dt><dd>castle strength</dd><dt>Shield size</dt><dd>stationed commanders</dd><dt>Red border</dt><dd>front between factions</dd><dt>Full colour</dt><dd>land you have visited</dd><dt>Hatched</dt><dd>not visited yet</dd><dt>Pennant</dt><dd>visited; struck through if the reference is lost</dd></dl></section>
+  <section id="all" role="tabpanel" aria-labelledby="t-all" hidden><div class="row"><input id="q" type="search" placeholder="Number or owner" aria-label="Search by number or owner" style="flex:1 1 140px"><select id="filter" aria-label="Filter castles" style="flex:1 1 170px"><option value="mine">My faction, unvisited</option><option value="all">All</option><option value="seen">Visited</option><option value="lost">Reference lost</option><option value="war">Under attack</option></select></div>
+   <table><thead><tr><th>Castle</th><th>Str.</th><th>Cmds.</th><th>Risk</th><th>Visited</th></tr></thead><tbody id="tb"></tbody></table><p id="empty" class="dim" style="padding:14px 0"></p></section>
+  <section id="mine" role="tabpanel" aria-labelledby="t-mine" hidden>
+   <div><h2>Progress</h2><div id="prog"><i></i></div><p id="progT"></p></div>
+   <div><h2>Alerts</h2><p class="dim" id="alT"></p><div class="row"><button id="bAlerts">Turn on alerts</button><button id="bDisc">Set up Discord</button></div></div>
+   <div><h2>Back up your marks</h2><p class="dim">They are saved only in this browser.</p><div class="row"><button id="bExp">Export</button><button id="bImp">Import</button></div></div>
+   <div><h2>How risk is scored</h2><p class="dim">Under attack scores 100. Otherwise these add up: lost strength (35), rival neighbours (30), hourly decline (15), a rival capture next door within 6 h (10), few commanders (10) and Blood Moon (14). It is an estimate, not a game prediction.</p></div>
+   <div><h2>Orientation</h2><label class="row"><input type="checkbox" id="flip" style="min-height:22px;width:22px;height:22px"> Swap north and south</label></div>
+   <p class="dim">Fan project, not affiliated with Grinding Gear Games. Coastlines, hills and borders are decorative.</p></section>
+ </div>
+</main>
+<dialog id="dlg" aria-labelledby="dT"><h2 id="dT"></h2><p id="dP" class="dim" style="margin-top:6px"></p><textarea id="dX" aria-labelledby="dT" spellcheck="false"></textarea><div class="row"><button class="pri" id="dOk"></button><button id="dDown" hidden>Download file</button><button id="dNo">Close</button><span id="dE" role="alert"></span></div></dialog>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+
+<script>
+// Fallback copy of the API (30 Dec 2026, 02:21 UTC). Each row: x y faction strength commanders captured neighbours
+const SNAP={t:'2026-12-30T02:21:06Z',rows:`-2 12 M .992 1 30T02:02 34,43,68,77
+-8 14 E 1 2120 25T01:08 91,50
+7 10 M 1 424 28T19:23 9,85,26,67,22
+-14 3 K 1 123 21T13:21 23,90,28,58,45
+8 4 M 1 428 26T22:11 7,93,31,10,42
+11 13 M 1 60 29T15:38 82,76,85,67,96,38
+-12 10 E 1 561 28T07:32 73,89,12,40
+7 4 M 1 68 29T19:19 4,10,93,8
+6 1 M 1 1221 28T23:53 18,7
+6 8 M 1 263 25T11:10 10,2,26
+6 6 E .998 0 30T02:17 9,7,4,75
+-12 14 E 1 369 27T20:29 89,12,91
+-13 12 E 1 261 28T09:57 89,11,6
+12 9 M 1 79 28T10:06 22,24,38,67,52,27
+20 2 K 1 55 23T22:18 80
+14 0 K 1 48 19T21:47 72
+-10 18 E 1 148 27T10:34 50,32,81
+-16 14 K 1 25 28T18:54 61
+4 2 K 1 0 30T02:18 8
+-17 1 E 1 178 26T20:10 45,51
+-22 2 E 1 113 22T15:20 54,51,78,39
+-5 10 E 1 223 29T14:35 56,34,60
+10 9 M 1 34 29T20:04 13,67,27,85,2
+-11 3 K 1 61 21T12:23 90,95,63,3,66
+13 7 M 1 59 22T18:33 52,13,53,27,42,46
+-5 20 E 1 112 20T22:19 33,81,71,49,86
+4 10 K .859 35 29T16:57 2,9,55
+11 6 M 1 0 30T01:38 42,53,24,22,13,52
+-16 5 K 1 22 29T14:52 70,58,45,3,97
+17 11 M 1 61 28T17:15 99,84,41
+-6 4 K 1 370 13T10:08 62,59,63,57,95
+10 2 M 1 232 24T01:42 93,4,42
+-11 19 E 1 108 24T03:51 16,50
+-5 18 E 1 111 20T12:52 25,81,71,49
+-4 12 E 1 78 29T22:18 0,21
+7 15 M 1 41 21T10:09 83,87,74,65,88
+12 17 M 1 41 15T23:01 79,88,76
+0 17 E 1 14 29T22:48 77,44,49
+13 11 M 1 42 25T11:15 96,82,13,5,67
+-21 4 E 1 115 27T18:00 94,78,20,51
+-15 9 K .732 54 28T06:28 47,58,6
+17 8 M 1 1 29T23:33 99,46,29,52
+11 5 M 1 76 27T17:45 53,27,24,93,31,4,52
+-1 10 M 0 0 26T19:07 68,0,55,48 D
+0 19 E 1 4 30T00:08 49,37,86,71,69
+-17 3 E .983 0 30T01:40 19,70,28,78,3,51
+16 6 M 1 50 28T11:24 41,52,24
+-16 10 K 1 19 28T11:19 40,61
+1 8 K 1 91 29T12:35 55,68,75,43
+-2 19 E 1 148 21T17:58 71,44,86,37,33,25
+-9 17 E 1 113 24T13:35 16,81,32,91,1
+-20 1 E 1 115 28T23:14 54,78,20,19,39,45
+14 7 M 1 48 22T18:30 24,46,53,13,27,41,42
+12 5 M 1 30 29T14:47 42,27,24,52
+-22 1 E 1 14 29T22:41 20,51,78
+1 10 K 1 219 28T15:17 48,43,68,26
+-6 9 E 1 7 30T00:00 21,57,60
+-7 7 E .826 186 29T19:44 56,64,59,30,60 A
+-14 6 K 1 33 26T02:35 28,66,40,70,3
+-8 5 K .985 82 13T12:44 63,64,30,95,57,62
+-8 10 E 1 102 29T16:35 56,73,21,57
+-18 12 K 1 34 28T19:10 47,17
+-6 3 K 1 61 29T19:44 30,59,98,95,92,63
+-9 4 K 1 61 20T23:24 95,59,64,23,30,62,98
+-9 6 K .719 77 25T00:49 59,63,57,66,73,95
+8 18 M 1 44 21T15:14 87,88,83,35,79
+-12 6 K 1 38 19T09:07 58,64,23
+10 11 M 1 54 24T15:00 85,22,5,13,82,2,38
+-1 9 K 1 1511 26T14:57 43,48,55,0
+3 19 E 1 0 30T00:11 44
+-17 5 K .806 39 29T04:49 28,97,45,58,94
+-3 20 E 1 83 29T17:05 86,49,25,44,33
+15 3 K 1 0 30T01:07 15
+-10 9 E 1 238 28T07:19 6,60,64
+5 15 M 1 11 29T21:39 35,87,83
+3 6 M .997 2 30T01:47 48,10
+11 14 M 1 37 29T15:38 5,82,88,85,96,83,36
+-1 15 E 1 71 29T20:45 37,0
+-20 3 E 1 101 23T22:12 39,94,51,20,54,45
+11 19 M 1 59 27T16:06 36,88,65
+21 4 K 1 8 29T18:14 14
+-7 19 E 1 111 23T08:26 25,33,16,50
+12 13 M 1 3 29T23:09 5,76,96,38,67,85
+8 15 M 1 120 21T23:49 35,87,88,65,74,76,85
+17 13 M 1 106 19T23:50 29,96
+9 12 M 1 56 17T07:38 67,5,76,2,82,22,83
+-2 21 E 1 144 20T13:33 71,49,44,25
+7 17 M 1 52 26T14:44 65,35,83,88,74
+10 16 M 1 55 25T12:59 83,36,76,65,87,79,35
+-12 12 E 1 122 29T00:53 12,11,6
+-12 1 K 1 28 18T23:33 23,3
+-9 14 E 1 469 25T00:01 1,11,50
+-5 0 M .990 3 30T01:41 62,98 A
+9 3 M 1 48 29T15:45 31,4,7,42
+-20 5 E 1 704 27T19:14 39,78,97,70
+-9 3 K 1 92 19T06:34 63,59,98,23,62,30,64
+14 13 M 1 233 14T07:06 82,38,5,84,76
+-18 7 K .902 40 29T07:39 70,28,94
+-8 1 K 1 186 28T19:32 95,62,92,63
+18 9 M 1 410 28T13:21 41,29`};
+function readSnap(){return{meta:{last_update:SNAP.t},data:SNAP.rows.split('\n').map((l,i)=>{
+ const [x,y,f,s,c,t,v,g]=l.split(' ');return{index:i,block_x:+x,block_y:+y,faction:{M:'Maraketh',E:'Ezomyte',K:'Karui'}[f],relative_strength:+s,commanders:+c,captured:`2026-12-${t}:00Z`,adjacent_castle_indices:v.split(',').map(Number),account:null,flags:g==='D'?{Destroyed:true}:g==='A'?{UnderAttack:true}:{}}})}}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),U=40,FAC=['Ezomyte','Maraketh','Karui'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const col=f=>FAC.includes(f)?`var(--${f})`:'var(--other)';
+// Where the page gets its data. castles.json is a copy that pages.yml publishes beside this file.
+// RELAY is optional: the start of a CORS relay URL you trust (the API address is added at the end), for fresher data.
+const RELAY='',EVERY=60000;
+const API='https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraeclast';
+// Storage keys keep their first names so marks saved in earlier versions still load
+const mem={},save=(k,v)=>{mem[k]=v;try{localStorage.setItem('atlas.'+k,JSON.stringify(v))}catch{}};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('atlas.'+k))??d}catch{return mem[k]??d}};
+let fac=load('faccion','Maraketh'),seen=load('visitados',{}),fog=load('niebla',true),flip=load('flip',false),notify=load('avisar',false);
+if(!FAC.includes(fac))fac='Maraketh';
+let cs=[],P=new Map(),decay={},ref=0,sel=null,marking=false,live=false,fault='',top5=[],view={x:0,y:0,w:1900},geo=null,geoKey='';
+
+// ---------- rules ----------
+const dead=c=>!!c.flags.Destroyed,war=c=>!!c.flags.UnderAttack;
+const state=c=>!seen[c.index]?'none':c.faction===fac&&!dead(c)?'ok':'lost';
+const pct=s=>Math.floor(s*100)+'%',dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function risk(c){
+ if(dead(c))return{n:0,why:['destroyed']};
+ if(war(c))return{n:100,why:['under attack now']};
+ const v=c.adj.map(i=>P.get(i)).filter(v=>v&&!dead(v)),riv=v.filter(o=>o.faction!==c.faction),rec=riv.filter(o=>ref-o.t<6*36e5),d=decay[c.index]||0,why=[];
+ let n=35*(1-c.s)+(v.length?30*riv.length/v.length:0)+15*Math.min(1,d/.2)+(rec.length?10:0)+10*Math.max(0,1-Math.log10(1+c.cmd)/2);
+ if(c.flags.BloodMoon){n+=14;why.push('Blood Moon')}
+ if(c.s<.97)why.push(`strength ${pct(c.s)}`+(d>.01?' and falling':''));
+ if(riv.length)why.push(`${riv.length} of ${v.length} neighbours are rivals`);
+ if(rec.length)why.push('recent rival capture next door');
+ if(c.cmd<10)why.push(c.cmd?`only ${c.cmd} commander${c.cmd>1?'s':''}`:'no commanders');
+ return{n:Math.min(99,Math.round(n)),why:why.length?why:['quiet area']};
+}
+function route(c){ // nearest visited castle of your faction, or the Atlas centre
+ const o=cs.filter(a=>a!==c&&state(a)==='ok').sort((a,b)=>dist(a,c)-dist(b,c))[0]||{x:0,y:0,centre:true};
+ const dx=c.x-o.x,dy=(c.y-o.y)*(flip?-1:1),L=dx*dx+dy*dy;
+ const dir=['east','northeast','north','northwest','west','southwest','south','southeast'][(Math.round(Math.atan2(dy,dx)/Math.PI*4)+8)%8];
+ const via=cs.filter(a=>{if(a===c||a===o||a.faction!==fac||seen[a.index]||dead(a)||!L)return false;
+  const k=((a.x-o.x)*(c.x-o.x)+(a.y-o.y)*(c.y-o.y))/L;return k>0&&k<1&&Math.hypot(a.x-o.x-k*(c.x-o.x),a.y-o.y-k*(c.y-o.y))<1.3}).sort((a,b)=>dist(a,o)-dist(b,o));
+ return{o,d:Math.round(dist(o,c)),dir,via};
+}
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<60?`${m} min ago`:m<2880?`${Math.round(m/60)} h ago`:`${Math.round(m/1440)} days ago`};
+
+// ---------- data ----------
+function apply(j){
+ if(!Array.isArray(j?.data)||!j.data.length)throw Error('This does not look like the API response: the "data" list is missing.');
+ const nv=j.data.map(d=>({index:Number(d.index),x:Number(d.block_x),y:Number(d.block_y),faction:String(d.faction),s:Math.max(0,Math.min(1,Number(d.relative_strength)||0)),cmd:Number(d.commanders)||0,t:Date.parse(d.captured)||0,adj:(d.adjacent_castle_indices||[]).map(Number),owner:d.account,flags:d.flags||{}})).filter(c=>[c.index,c.x,c.y].every(Number.isFinite));
+ if(!nv.length)throw Error('No castle has a valid position.');
+ const old=P,tn=Date.parse(j.meta?.last_update)||Date.now();
+ cs=nv;P=new Map(cs.map(c=>[c.index,c]));ref=tn;decay=trend(tn);if(!P.has(sel))sel=null;
+ const fresh=old.size?cs.filter(c=>c.faction===fac&&war(c)&&!seen[c.index]&&!(old.get(c.index)&&war(old.get(c.index)))):[];
+ render();if(fresh.length)alarm(fresh);
+}
+async function discord(text){
+ const u=load('discord','');if(!u)return;
+ const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({content:text.slice(0,1900),allowed_mentions:{parse:[]}}),signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw Error('Discord answered '+r.status);
+}
+function alarm(l){
+ discord(l.map(c=>`Castle ${c.index} (${c.faction}) is under attack and unvisited. Strength ${pct(c.s)}, block ${c.x}, ${c.y}.`).join('\n')).catch(()=>{});
+ const m=`Under attack and unvisited: ${l.map(c=>'castle '+c.index).join(', ')}`;toast(m);
+ if(notify&&'Notification'in window&&Notification.permission==='granted')try{const n=new Notification('Castle war atlas',{body:m,tag:'atlas'});n.onclick=()=>{focus();goTo(l[0].index)}}catch{}
+}
+async function read(url){
+ const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);
+ const j=await r.json();if(!Array.isArray(j?.data)||!j.data.length)throw Error('no castles in the data');return j;
+}
+async function poll(){
+ const src=['castles.json?t='+Math.floor(Date.now()/EVERY)];if(RELAY)src.push(RELAY+encodeURIComponent(API));
+ const got=(await Promise.allSettled(src.map(read))).filter(x=>x.status==='fulfilled').map(x=>x.value).sort((a,b)=>Date.parse(b.meta?.last_update)-Date.parse(a.meta?.last_update))[0];
+ if(got){live=true;fault='';if(!cs.length||Date.parse(got.meta?.last_update)>ref)apply(got)}
+ else if(live)fault='the latest data could not be downloaded';else return false;
+ render();return true;
+}
+// Strength lost per hour since the recent peak, from the last 2 h this browser has seen
+function trend(tn){
+ let h=load('history',[]);if(!Array.isArray(h))h=[];h=h.filter(x=>tn-x.t<72e5&&x.t<tn);const out={};
+ for(const c of cs){let m=null;for(const x of h){const v=x.s[c.index];if(v&&v[1]===c.t&&(!m||v[0]>=m[0]))m=[v[0],x.t]}
+  if(m&&m[0]>c.s)out[c.index]=(m[0]-c.s)/Math.max((tn-m[1])/36e5,.1)}
+ h.push({t:tn,s:Object.fromEntries(cs.map(c=>[c.index,[c.s,c.t]]))});save('history',h.slice(-30));return out;
+}
+
+// ---------- map geometry: every castle holds the land nearest to it ----------
+const yy=y=>flip?y*U:-y*U;
+function build(){
+ const key=flip+cs.map(c=>[c.index,c.x,c.y]).join();if(key===geoKey)return;geoKey=key;
+ let s=11;const R=()=>(s=s*16807%2147483647)/2147483647,cells=new Map(),pts=cs.map(c=>({i:c.index,x:c.x*U,y:yy(c.y)}));
+ for(const c of pts){
+  let p=[];for(let k=0;k<36;k++){const a=k/18*Math.PI,r=104+R()*30;p.push([c.x+r*Math.cos(a),c.y+r*Math.sin(a),-1])}
+  for(const o of pts){const dx=o.x-c.x,dy=o.y-c.y;if(o===c||!dx&&!dy||Math.hypot(dx,dy)>280)continue;
+   const m=(dx*(o.x+c.x)+dy*(o.y+c.y))/2,f=q=>q[0]*dx+q[1]*dy-m,out=[];
+   p.forEach((A,k)=>{const B=p[(k+1)%p.length],a=f(A),b=f(B),t=a/(a-b),I=n=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,n];if(a<=0){out.push(A);if(b>0)out.push(I(o.i))}else if(b<=0)out.push(I(A[2]))});p=out}
+  cells.set(c.i,p)}
+ const path=p=>'M'+p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z';
+ let hills='',waves='';
+ for(let i=0;i<900;i++){const x=(R()*56-28)*U,y=yy(R()*31-5),d=Math.min(...pts.map(c=>Math.hypot(c.x-x,c.y-y))),X=x.toFixed(),Y=y.toFixed();
+  if(d>38&&d<88){if(i%3)hills+=`<path d="M${X-11} ${Y}q5-15 11-17q7 5 11 17M${X} ${Y-15}l3 8-2 6M${+X+4} ${Y-11}l3 9"/>`;else hills+=`<path d="M${X} ${Y}v-5m-5 0q-3-9 5-13q8 4 5 13z"/>`}
+  else if(d>195&&i%5===0)waves+=`<path d="M${X-14} ${Y}q7-7 14 0t14 0"/>`}
+ geo={cells,hills,waves,path,land:[...cells.values()].map(path).join('')};
+}
+// own faction charges: keep, dome and palisade
+const charge={Ezomyte:'M-6 6V-3H-7V-7H-4V-5H-1.7V-7H1.7V-5H4V-7H7V-3H6V6H2V2H-2V6Z',Maraketh:'M-7 6V0H-4.5Q-4.5-5 0-8Q4.5-5 4.5 0H7V6H2V3Q0 0-2 3V6Z',Karui:'M-7 6V-3L-4.8-6L-2.6-3V-5L0-8L2.6-5V-3L4.8-6L7-3V6H2V2H-2V6Z'};
+const SH='M-12-13Q0-9 12-13V0Q11 10 0 16Q-11 10-12 0Z';
+const shield=(f,s)=>`<path d="${SH}" fill="#f6ead0"/><path d="${SH}" fill="${col(f)}" opacity=".25"/><g clip-path="url(#sc)"><rect x="-13" y="${16-29*s}" width="26" height="${29*s+1}" fill="${col(f)}"/></g><path d="${charge[f]||charge.Ezomyte}" fill="#fff8e6" stroke="#2b1c12" stroke-width=".9"/><path d="${SH}" fill="none" stroke="#2b1c12" stroke-width="2"/>`;
+function names(){ // each faction's name over its largest connected land
+ return FAC.map(f=>{const left=new Set(cs.filter(c=>c.faction===f&&!dead(c)).map(c=>c.index));let best=[];
+  while(left.size){const q=[left.values().next().value],g=[];left.delete(q[0]);while(q.length){const c=P.get(q.pop());g.push(c);for(const i of c.adj)if(left.delete(i))q.push(i)}if(g.length>best.length)best=g}
+  if(best.length<3)return'';const m=k=>best.reduce((a,c)=>a+c[k],0)/best.length;
+  return`<text x="${m('x')*U}" y="${yy(m('y'))+20}" font-size="74" letter-spacing="14" fill="#2b1c12" opacity=".3" style="font-family:'IM Fell English SC',Georgia,serif">${f}</text>`}).join('')}
+function draw(){
+ build();const{cells,path}=geo,rank=new Map(top5.map((c,i)=>[c.index,i+1])),foc=sel!=null?P.get(sel):top5[0];
+ let wash='',thin='',front='',roads='',nodes='',way='';const done=new Set();
+ for(const c of cs){const X=c.x*U,Y=yy(c.y),p=cells.get(c.index),st=state(c),d=path(p),n=rank.get(c.index);
+  if(dead(c))wash+=`<path d="${d}" fill="#3b2733" opacity=".72"/><path d="${d}" fill="url(#hx)"/>`;
+  else{const on=!fog||seen[c.index];wash+=`<path d="${d}" fill="${col(c.faction)}" opacity="${on?.66:.3}"/>`+(on?'':`<path d="${d}" fill="url(#hh)"/>`)}
+  p.forEach((A,k)=>{const o=A[2]<0?null:P.get(A[2]);if(!o||o.index<c.index)return;const B=p[(k+1)%p.length],l=`M${A[0].toFixed(1)} ${A[1].toFixed(1)}L${B[0].toFixed(1)} ${B[1].toFixed(1)}`;if(o.faction!==c.faction)front+=l;else thin+=l});
+  for(const i of c.adj){const v=P.get(i),k=Math.min(i,c.index)+'-'+Math.max(i,c.index);if(!v||done.has(k))continue;done.add(k);roads+=`M${X} ${Y}L${v.x*U} ${yy(v.y)}`}
+  const z=.82+.13*Math.log10(1+c.cmd);
+  nodes+=`<g transform="translate(${X} ${Y})"><g class="node">`
+   +(war(c)?`<circle class="pulse" r="${25*z}" fill="none" stroke="var(--war)" stroke-width="5"/>`:'')
+   +(n?`<circle r="${22*z}" fill="#fff6dc" opacity=".85" stroke="#5b1420" stroke-width="2"/>`:'')
+   +(c.index===sel?`<circle r="${22*z}" fill="#fff" stroke="#2b1c12" stroke-width="3.5"/>`:'')
+   +`<g transform="scale(${z})">${dead(c)?'<path d="M-9 9V-2L-5-7-2 0 2-9 5-3 9-5V9Z" fill="#cbb9a5" stroke="#2b1c12" stroke-width="2"/>':shield(FAC.includes(c.faction)?c.faction:'other',c.s)}</g>`
+   +(war(c)?`<g transform="translate(${14*z} ${12*z})"><circle r="8.5" fill="var(--war)"/><path d="M-4-4L4 4M4-4L-4 4M-5 2l3 3M5 2l-3 3" stroke="#fff" stroke-width="1.8"/></g>`:'')
+   +(c.flags.BloodMoon?`<circle cx="${-14*z}" cy="${12*z}" r="7" fill="#8f0d1b" stroke="#2b1c12"/><circle cx="${-14*z+3}" cy="${12*z-2}" r="5" fill="#f1c0a0"/>`:'')
+   +(st!=='none'?`<g transform="translate(${9*z} ${-9*z})"><path d="M0 0V-17L14-12.500L0-8" fill="${st==='ok'?'#ffd75e':'#b9a98f'}" stroke="#2b1c12" stroke-width="1.6" stroke-linejoin="round"/>${st==='lost'?'<path d="M-3-3L14-19" stroke="var(--war)" stroke-width="3"/>':''}</g>`:'')
+   +(n?`<g transform="translate(${-15*z} ${-14*z})"><circle r="9.500" fill="#5b1420"/><text y="5" font-size="14" fill="#fff4dd">${n}</text></g>`:'')
+   +`<text class="num" y="${17*z+12}" font-size="14" fill="#2b1c12" stroke="#f4e8cc" stroke-width="3.5" paint-order="stroke">${c.index}</text></g></g>`}
+ const arrow=(c,on)=>{const {o}=route(c),x=o.x*U,y=yy(o.y),dx=c.x*U-x,dy=yy(c.y)-y,L=Math.hypot(dx,dy);if(L<40)return'';const k=1-30/L;
+  return`<path d="M${x} ${y}Q${x+dx/2-dy*.1} ${y+dy/2+dx*.1} ${x+dx*k} ${y+dy*k}" stroke="#5b1420" stroke-width="${on?5:2.2}" stroke-dasharray="${on?'14 8':'3 7'}" opacity="${on?1:.75}" ${on?'marker-end="url(#ar)"':''}/>`};
+ for(const c of top5)if(c!==foc)way+=arrow(c);if(foc&&!dead(foc)&&!seen[foc.index])way+=arrow(foc,1);
+ const shore=[[82,'#a98f5f'],[79,'#d3c094'],[60,'#987d4e'],[57,'#cfba8b'],[39,'#80653a'],[35,'#c8b180'],[23,'#2b1c12'],[18,'#f2e6c6']].map(([w,c])=>`<path d="${geo.land}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`).join('');
+ const s=flip?1:-1;
+ $('map').innerHTML=`<defs><clipPath id="sc"><path d="${SH}"/></clipPath><marker id="ar" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.200" markerHeight="3.200" orient="auto"><path d="M0 0L10 5L0 10L3 5Z" fill="#5b1420"/></marker>
+ <pattern id="hh" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="#2b1c12" stroke-width="1" opacity=".3"/></pattern><pattern id="hx" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M0 0V8M0 0H8" stroke="#100608" stroke-width="1.600" opacity=".6"/></pattern></defs>
+ <rect x="-4000" y="-4000" width="8000" height="8000" fill="#d6c499"/><g fill="none" stroke="#8b7145" stroke-width="1.6">${geo.waves}</g>
+ ${shore}<path d="${geo.land}" fill="#f2e6c6"/>${wash}<path d="${thin}" stroke="#2b1c12" stroke-width="1" stroke-dasharray="2 4" opacity=".45"/>
+ <g fill="#f2e6c6" fill-opacity=".5" stroke="#2b1c12" stroke-width="1.3" stroke-linejoin="round" opacity=".55">${geo.hills}</g>${names()}
+ <path d="${roads}" fill="none" stroke="#2b1c12" stroke-width="1.800" opacity=".5"/><path d="${front}" stroke="#f6ead0" stroke-width="7" stroke-linecap="round"/><path d="${front}" stroke="var(--war)" stroke-width="4" stroke-linecap="round"/>
+ <g transform="translate(840 ${s*(flip?760:690)})" stroke="#2b1c12" stroke-width="1.500"><circle r="58" fill="none"/><circle r="64" fill="none"/>${[45,135,225,315].map(a=>`<path transform="rotate(${a})" d="M0-52L9-9H-9Z" fill="#a98f5f"/>`).join('')}${[0,90,180,270].map(a=>`<path transform="rotate(${a})" d="M0-84L13-13 0 0Z" fill="#5b1420"/><path transform="rotate(${a})" d="M0-84L-13-13 0 0Z" fill="#f6ead0"/>`).join('')}<text y="-92" font-size="32" fill="#2b1c12" stroke="none">N</text></g>
+ <path d="M0-15L4-4 15 0 4 4 0 15-4 4-15 0-4-4Z" fill="#5b1420" stroke="#f6ead0" stroke-width="2"/><text y="38" font-size="25" fill="#2b1c12">Atlas centre</text><g fill="none">${way}</g>${nodes}`;
+}
+const box=()=>$('map').getBoundingClientRect();
+function frame(){const b=box();if(!b.width)return;
+ view.w=Math.max(260,Math.min(3200,view.w));view.x=Math.max(-1000,Math.min(1000,view.x));view.y=Math.max(-1100,Math.min(1100,view.y));
+ const h=view.w*b.height/b.width;$('map').setAttribute('viewBox',`${view.x-view.w/2} ${view.y-h/2} ${view.w} ${h}`);
+ $('map').classList.toggle('far',b.width/view.w<.75)}
+function all(){const b=box(),pad=innerWidth>1000?$('det').offsetHeight+24:0,w=Math.max(2060,1130*b.width/Math.max(200,b.height-pad));view={x:-20,y:yy(10.5)+pad*w/b.width/2,w};frame()}
+function goTo(i){sel=i;const c=P.get(i);if(!c)return;view={x:c.x*U,y:yy(c.y)+(innerWidth>1000?50:0),w:Math.min(view.w,Math.max(420,box().width*.95))};render();frame()}
+
+// ---------- panels ----------
+const btn=(c,p='')=>`<button data-m="${c.index}" data-k="${p}m${c.index}" aria-label="${seen[c.index]?'Unmark':'Mark'} castle ${c.index}">${seen[c.index]?'Unmark':'Mark'}</button>`;
+function render(){
+ const ae=document.activeElement?.dataset?.k;
+ for(const c of cs)c.r=risk(c);
+ const own=cs.filter(c=>c.faction===fac&&!dead(c)),todo=own.filter(c=>!seen[c.index]);
+ todo.forEach(c=>c.ro=dist(route(c).o,c));
+ top5=[...todo].sort((a,b)=>b.r.n-a.r.n||a.ro-b.ro).slice(0,5);
+ $('facs').innerHTML=FAC.map(f=>`<button data-f="${f}" data-k="f${f}" aria-pressed="${f===fac}"><svg viewBox="-14 -15 28 33" aria-hidden="true"><path d="${SH}" fill="${col(f)}" stroke="#f6ead0" stroke-width="1.5"/><path d="${charge[f]}" fill="#fff8e6"/></svg>${f} ${cs.filter(c=>c.faction===f&&!dead(c)).length}</button>`).join('');
+ $('nowT').textContent=todo.length?`${fac} castles to reach before they fall`:`You have visited every ${fac} castle`;
+ $('next').innerHTML=top5.map(c=>`<li><button class="go" data-go="${c.index}" data-k="u${c.index}"><b>Castle ${c.index}</b><small>${esc(c.r.why.join(', '))}</small></button>${btn(c,'u')}<div class="bar" style="grid-column:1/-1"><i style="--w:${c.r.n}%"></i>${c.r.n}</div></li>`).join('');
+ const d=sel!=null?P.get(sel):top5[0];$('det').hidden=!d;
+ if(d){const e=state(d),R=route(d);
+  $('det').innerHTML=`<div><h2>Castle ${d.index}</h2><p class="f" style="color:${col(d.faction)}">${esc(d.faction)}</p><p class="dim">Block ${d.x}, ${d.y}</p></div><div class="why"><p><b>Risk ${d.r.n}:</b> ${esc(d.r.why.join(', '))}</p><p>${e==='none'?dead(d)?'Destroyed, nothing to visit.':`<b>Route:</b> from ${R.o.centre?'the Atlas centre':'castle '+R.o.index}, ${R.d} blocks ${R.dir}${R.via.length?`, passing ${R.via.map(c=>c.index).join(', ')}`:''}`:e==='ok'?'Reference secured.':'Reference lost: it no longer belongs to your faction.'}</p><p class="dim">Strength ${pct(d.s)}, ${d.cmd.toLocaleString('en-US')} commanders. Captured ${ago(d.t)}${d.owner?' by '+esc(d.owner):''}.</p></div><button class="pri" data-m="${d.index}" data-k="d">${seen[d.index]?'Unmark':'Mark visited'}</button>`}
+ const q=$('q').value.trim().toLowerCase(),f=$('filter').value;
+ const l=cs.filter(c=>q?String(c.index)===q||String(c.owner||'').toLowerCase().includes(q):f==='all'||f==='mine'&&c.faction===fac&&!dead(c)&&!seen[c.index]||f==='seen'&&seen[c.index]||f==='lost'&&state(c)==='lost'||f==='war'&&war(c)).sort((a,b)=>b.r.n-a.r.n||a.index-b.index);
+ $('tb').innerHTML=l.map(c=>`<tr><td><button class="go" style="--c:${col(c.faction)}" data-go="${c.index}" data-k="t${c.index}">${c.index} ${esc(c.faction)}</button></td><td>${pct(c.s)}</td><td>${c.cmd}</td><td>${c.r.n}</td><td>${btn(c,'t')}</td></tr>`).join('');
+ $('empty').textContent=l.length?'':'No castle matches.';
+ const ok=own.length-todo.length,lost=cs.filter(c=>state(c)==='lost').length;
+ $('prog').firstChild.style.width=(own.length?ok/own.length*100:0)+'%';
+ $('progT').textContent=`${ok} of ${own.length} ${fac} castles visited. ${lost} reference${lost===1?'':'s'} lost.`;
+ $('bFog').setAttribute('aria-pressed',fog);$('bMark').setAttribute('aria-pressed',marking);$('map').classList.toggle('marking',marking);$('flip').checked=flip;
+ $('bAlerts').hidden=!live||!('Notification'in window);$('bAlerts').textContent=notify?'Turn off alerts':'Turn on alerts';
+ $('bDisc').hidden=!live;$('bDisc').textContent=load('discord','')?'Discord is on':'Set up Discord';
+ $('alT').textContent=!live?'Alerts work on your hosted copy, once it receives live data.':notify?'You get an alert when an unvisited castle of your faction is attacked. Keep this tab open.':'Get a browser alert when an unvisited castle of your faction is attacked.';
+ status();draw();
+ if(ae)document.querySelector(`[data-k="${ae}"]`)?.focus({preventScroll:true});
+}
+function status(){const a=cs.filter(war).length;
+ $('status').textContent=(live?'Live. ':'Saved copy. ')+`GGG data from ${ago(ref)}. ${a} castle${a===1?'':'s'} under attack.`;
+ const late=Date.now()-ref>36e5;$('note').hidden=live&&!fault&&!late;$('bPaste').hidden=live;
+ if(live)$('noteT').textContent=fault?`Showing the last good data: ${fault}.`:'This data is over an hour old. The scheduled update may be delayed.';
+ else $('noteT').innerHTML=`Live data is not available here, so this is a saved copy. You can paste the <a href="${API}" target="_blank" rel="noopener">API response</a>.`}
+
+// ---------- actions ----------
+let tt;function toast(m,un){$('toast').hidden=false;$('toast').firstChild.textContent=m;const b=$('toast').lastChild;b.textContent=un?'Undo':'Close';b.onclick=()=>{un?.();$('toast').hidden=true};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,un?6000:20000)}
+const setSeen=v=>{seen=v;save('visitados',v);render()};
+function mark(i){const a=seen,n={...seen};if(n[i])delete n[i];else n[i]=Date.now();setSeen(n);toast(n[i]?`Castle ${i} marked as visited`:`Castle ${i} unmarked`,()=>setSeen(a))}
+function tab(id){for(const t of ['now','all','mine']){$(t).hidden=t!==id;$('t-'+t).setAttribute('aria-selected',t===id);$('t-'+t).tabIndex=t===id?0:-1}}
+for(const t of ['now','all','mine'])$('t-'+t).onclick=()=>tab(t);
+$('tabs').onkeydown=e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const l=['now','all','mine'],n=l[(l.findIndex(t=>!$(t).hidden)+k+3)%3];tab(n);$('t-'+n).focus()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.m)mark(+d.m);else if(d.go){goTo(+d.go);if(innerWidth<=1000)$('stage').scrollIntoView({block:'start'})}
+ else if(d.f){fac=d.f;save('faccion',fac);sel=null;render()}});
+$('bMark').onclick=()=>{marking=!marking;render()};$('bFog').onclick=()=>{fog=!fog;save('niebla',fog);render()};
+$('flip').onchange=e=>{flip=e.target.checked;save('flip',flip);render();all()};
+$('q').oninput=render;$('filter').onchange=render;
+$('bAlerts').onclick=async()=>{if(!notify){let p='denied';try{p=await Notification.requestPermission()}catch{}if(p!=='granted')return toast('The browser did not allow alerts.')}notify=!notify;save('avisar',notify);render()};
+function ask(t,p,x,ok,fn,down){$('dT').textContent=t;$('dP').textContent=p;$('dX').value=x;$('dOk').textContent=ok;$('dE').textContent='';$('dDown').hidden=!down;$('dOk').onclick=async()=>{try{await fn($('dX').value)}catch(e){$('dE').textContent=e instanceof SyntaxError?'That text is not valid JSON.':e.message}};$('dlg').showModal()}
+$('bDisc').onclick=()=>ask('Discord alerts','Paste your channel webhook URL. It is stored only in this browser, and messages are sent while this tab is open. Leave it empty to turn Discord off.',load('discord',''),'Save and test',async x=>{x=x.trim();
+ if(x&&!/^https:\/\/(\w+\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(x))throw Error('That is not a Discord webhook URL.');
+ const before=load('discord','');save('discord',x);try{await discord('Castle war atlas is connected.')}catch(e){save('discord',before);throw Error('Discord did not accept it: '+e.message)}
+ $('dlg').close();render();toast(x?'Discord alerts are on':'Discord alerts are off')});
+$('dNo').onclick=()=>$('dlg').close();
+$('bPaste').onclick=()=>ask('Paste API data','Copy the full JSON response from the link and paste it here.','','Update map',x=>{apply(JSON.parse(x));$('dlg').close()});
+$('bExp').onclick=()=>ask('Export your marks','Keep this text to move your marks to another browser.',JSON.stringify({visited:seen}),'Copy',async x=>{try{await navigator.clipboard.writeText(x);$('dE').textContent='Copied.'}catch{$('dX').select();$('dE').textContent='Select the text and copy it by hand.'}},live);
+$('dDown').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('dX').value],{type:'application/json'}));a.download='visited.json';a.click()};
+$('bImp').onclick=()=>ask('Import marks','Paste the exported text. It is added to the marks you already have.','','Import',x=>{const j=JSON.parse(x),v=j?.visited||j?.visitados;if(!v||typeof v!=='object')throw Error('The "visited" list is missing.');const n={};for(const k in v)if(/^\d+$/.test(k))n[k]=Number(v[k])||Date.now();const a=seen;setSeen({...seen,...n});$('dlg').close();toast(`${Object.keys(n).length} marks imported`,()=>setSeen(a))});
+
+// pan, zoom and pick (takes the castle nearest to the tap)
+const M=$('map'),pt=new Map();let moved=0;
+const zoom=(k,px,py)=>{const b=box(),u=view.w/b.width,dx=((px??b.left+b.width/2)-b.left-b.width/2)*u,dy=((py??b.top+b.height/2)-b.top-b.height/2)*u,w=Math.max(260,Math.min(3200,view.w*k)),f=1-w/view.w;view={x:view.x+dx*f,y:view.y+dy*f,w};frame()};
+$('zIn').onclick=()=>zoom(.7);$('zOut').onclick=()=>zoom(1.43);$('zAll').onclick=all;
+M.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0022),e.clientX,e.clientY)},{passive:false});
+M.addEventListener('pointerdown',e=>{if(!pt.size)moved=0;pt.set(e.pointerId,[e.clientX,e.clientY]);try{M.setPointerCapture(e.pointerId)}catch{}});
+M.addEventListener('pointermove',e=>{const a=pt.get(e.pointerId);if(!a)return;const n=[e.clientX,e.clientY],u=view.w/box().width;
+ if(pt.size===1){view.x-=(n[0]-a[0])*u;view.y-=(n[1]-a[1])*u;frame()}
+ else{const o=[...pt].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(a[0]-o[0],a[1]-o[1]),d1=Math.hypot(n[0]-o[0],n[1]-o[1]);if(d0>5&&d1>5)zoom(d0/d1,(n[0]+o[0])/2,(n[1]+o[1])/2)}
+ moved+=Math.hypot(n[0]-a[0],n[1]-a[1]);pt.set(e.pointerId,n)});
+M.addEventListener('pointercancel',e=>{pt.delete(e.pointerId);moved=99});
+M.addEventListener('pointerup',e=>{const one=pt.size===1;pt.delete(e.pointerId);if(!one||moved>7||e.button)return;
+ const b=box(),u=view.w/b.width,X=view.x+(e.clientX-b.left-b.width/2)*u,Y=view.y+(e.clientY-b.top-b.height/2)*u;
+ const c=cs.map(c=>[Math.hypot(c.x*U-X,yy(c.y)-Y),c]).sort((a,b)=>a[0]-b[0])[0];
+ if(c&&c[0]<Math.max(24,24*u)){sel=c[1].index;marking?mark(sel):render()}});
+const ro=new ResizeObserver(frame);ro.observe(M);
+
+tab('now');apply(readSnap());
+if(innerWidth<700&&top5[0]){view={x:top5[0].x*U,y:yy(top5[0].y)-250,w:760};frame()}else all();
+setInterval(status,30000);
+if(location.protocol!=='file:'){cs=[];P=new Map();poll().then(ok=>{if(ok)setInterval(poll,EVERY);else apply(readSnap())})}
+}
+</script></body></html>

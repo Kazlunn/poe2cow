@@ -1,0 +1,38 @@
+# Save as .github/workflows/pages.yml
+# Publishes the site and refreshes castles.json, because GGG's API cannot be read from a browser on another site.
+name: Publish castle atlas
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "2-59/5 * * * *" # every 5 minutes; GitHub may delay or skip runs
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download castle data
+        run: |
+          mkdir _site
+          cp index.html _site/
+          curl --fail --silent --show-error --retry 3 --max-time 30 \
+            -A "castle-war-atlas/1.0 (contact: https://github.com/${{ github.repository }})" \
+            -o _site/castles.json \
+            "https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraeclast"
+          jq -e '.data | length > 0' _site/castles.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/deploy-pages@v5
+        id: deployment
